@@ -1,0 +1,223 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-slate-100 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(148 163 184 / 0.5) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: rgb(148 163 184 / 0.45);
+    border-radius: 9999px;
+  }
+}
+
+@layer components {
+  /*
+   * Frosted surface primitives used across the app.
+   * A translucent fill + heavy backdrop blur + a hairline light border gives
+   * the "glass widget" look while keeping text contrast accessible.
+   */
+  .glass {
+    @apply border border-white/60 bg-white/70 backdrop-blur-xl backdrop-saturate-150
+      dark:border-white/10 dark:bg-slate-900/50;
+  }
+
+  .glass-strong {
+    @apply border border-white/70 bg-white/85 backdrop-blur-2xl backdrop-saturate-150 shadow-glass
+      dark:border-white/10 dark:bg-slate-900/75 dark:shadow-glass-dark;
+  }
+
+  /* Primary content panel. */
+  .card {
+    @apply glass relative rounded-3xl shadow-glass transition-shadow duration-300
+      hover:shadow-glass-lg dark:shadow-glass-dark dark:hover:shadow-glass-dark;
+  }
+
+  /* Small frosted tile used for icons and empty-state glyphs. */
+  .tile {
+    @apply flex items-center justify-center rounded-2xl border border-white/60 bg-white/60 backdrop-blur-md
+      dark:border-white/10 dark:bg-white/10;
+  }
+
+  .input {
+    @apply w-full rounded-xl border border-white/60 bg-white/70 px-3.5 py-2.5 text-sm text-slate-900
+      placeholder-slate-400 outline-none backdrop-blur-md transition
+      focus:border-brand-500 focus:bg-white/90 focus:ring-2 focus:ring-brand-500/20
+      dark:border-white/10 dark:bg-white/[0.06] dark:text-slate-100 dark:placeholder-slate-500
+      dark:focus:border-brand-400 dark:focus:bg-white/[0.1];
+  }
+
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition
+      focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-primary {
+    @apply btn bg-gradient-to-br from-brand-500 to-violet-500 text-white shadow-glow
+      hover:from-brand-600 hover:to-violet-600 active:from-brand-700 active:to-violet-700;
+  }
+
+  .btn-secondary {
+    @apply btn border border-white/60 bg-white/60 text-slate-700 backdrop-blur-md hover:bg-white/80
+      dark:border-white/10 dark:bg-white/[0.06] dark:text-slate-200 dark:hover:bg-white/[0.12];
+  }
+
+  .btn-ghost {
+    @apply btn text-slate-600 hover:bg-white/60 dark:text-slate-300 dark:hover:bg-white/[0.08];
+  }
+
+  .btn-danger {
+    @apply btn bg-gradient-to-br from-rose-500 to-rose-600 text-white shadow-[0_12px_30px_-12px_rgb(244_63_94/0.65)]
+      hover:from-rose-600 hover:to-rose-700;
+  }
+}
+
+@layer utilities {
+  /* Frosted sticky chrome (sidebar, top bar, dropdowns, modals). */
+  .glass-chrome {
+    @apply border-white/50 bg-white/60 backdrop-blur-2xl backdrop-saturate-150
+      dark:border-white/10 dark:bg-slate-950/60;
+  }
+
+  /* Soft inner highlight line along the top edge of a glass panel. */
+  .glass-sheen {
+    @apply before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px
+      before:bg-gradient-to-r before:from-transparent before:via-white/70 before:to-transparent
+      dark:before:via-white/15;
+  }
+
+  /*
+   * ------------------------------------------------------------------
+   * Lightweight 3D interaction system (pure CSS transforms, no WebGL).
+   * Everything is GPU-composited (transform/opacity only) and gated on
+   * a fine pointer so touch devices remain unaffected.
+   * ------------------------------------------------------------------
+   */
+
+  /* Pointer-tilt surface: rotates toward the cursor + a following glare. */
+  .tilt-3d {
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+  }
+
+  .tilt-glare {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    background: radial-gradient(
+      22rem circle at var(--mx, 50%) var(--my, 50%),
+      rgb(255 255 255 / 0.32),
+      transparent 45%
+    );
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tilt-3d {
+      transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+      will-change: transform;
+    }
+    .tilt-3d:hover .tilt-glare {
+      opacity: 1;
+    }
+  }
+
+  /* Scroll-triggered entrance with a gentle 3D fold. */
+  .reveal-3d {
+    opacity: 0;
+    transform: perspective(1000px) rotateX(-6deg) translateY(var(--reveal-y, 18px));
+    transform-origin: 50% 100%;
+    transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+    will-change: opacity, transform;
+  }
+
+  .reveal-3d.is-visible {
+    opacity: 1;
+    transform: perspective(1000px) rotateX(0deg) translateY(0);
+  }
+
+  /* Layered 3D scene used by the auth hero. */
+  .scene-3d {
+    perspective: 1200px;
+  }
+
+  .scene-tilt {
+    transform: rotateY(-14deg) rotateX(6deg);
+    transform-style: preserve-3d;
+  }
+
+  .scene-layer {
+    transform-style: preserve-3d;
+    transform: translate3d(
+      calc(var(--px, 0) * var(--d, 0px)),
+      calc(var(--py, 0) * var(--d, 0px)),
+      var(--z, 0px)
+    );
+    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Pointer-parallax layer for the ambient background. */
+  .parallax-layer {
+    transform: translate3d(
+      calc(var(--px, 0) * var(--d, 0px)),
+      calc(var(--py, 0) * var(--d, 0px)),
+      0
+    );
+    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+/* Respect users who prefer reduced motion: freeze all ambient/enhanced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-aurora,
+  .animate-aurora-slow,
+  .animate-float-slow,
+  .animate-shimmer {
+    animation: none !important;
+  }
+
+  .tilt-3d,
+  .scene-layer,
+  .parallax-layer {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .reveal-3d {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .tilt-glare {
+    display: none;
+  }
+}
