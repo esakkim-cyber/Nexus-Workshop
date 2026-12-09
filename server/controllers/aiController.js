@@ -4,12 +4,13 @@ const Task = require('../models/Task');
 const User = require('../models/User');
 const { ROLES } = require('../models/User');
 const geminiService = require('../services/geminiService');
+const { scopeFilter } = require('../utils/queryUtils');
 
 const WORKSPACE = () => process.env.WORKSPACE_ID || 'default';
 
-/** Builds a compact snapshot of the shared workspace for grounding. */
+/** Builds a compact snapshot of the caller's tasks for AI grounding. */
 const buildContext = async (user) => {
-  const scope = { workspace: WORKSPACE() };
+  const scope = scopeFilter(user);
   const [total, completed, inProgress, pending, overdue, teamMembers] = await Promise.all([
     Task.countDocuments(scope),
     Task.countDocuments({ ...scope, status: 'Completed' }),
@@ -20,7 +21,7 @@ const buildContext = async (user) => {
   ]);
 
   return {
-    scope: 'Workspace-wide',
+    scope: user.role === ROLES.ADMIN ? 'Workspace-wide' : 'Your tasks',
     totalTasks: total,
     completed,
     inProgress,

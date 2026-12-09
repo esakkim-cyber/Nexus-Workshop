@@ -1,13 +1,15 @@
 import { Link } from 'react-router-dom';
-import { Info, Moon, Palette, ShieldCheck, Sun, UserCog } from 'lucide-react';
+import { BellRing, Info, Moon, Palette, ShieldCheck, Sun, UserCog } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
 import Reveal from '../components/Reveal';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../hooks/useTheme';
+import { useNotifications } from '../hooks/useNotifications';
 
 export default function Settings() {
   const { user, isAdmin } = useAuth();
   const { isDark, setTheme } = useTheme();
+  const { alertsEnabled, setAlertsEnabled } = useNotifications();
 
   return (
     <div className="space-y-6">
@@ -62,6 +64,42 @@ export default function Settings() {
               <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">Dark</p>
               <p className="text-xs text-slate-500 dark:text-slate-400">Easier on the eyes at night</p>
             </div>
+          </button>
+        </div>
+      </Reveal>
+
+      <Reveal delay={40} className="card p-6">
+        <div className="flex items-center gap-2">
+          <BellRing className="h-5 w-5 text-brand-600 dark:text-brand-400" />
+          <h2 className="text-sm font-semibold text-slate-800 dark:text-slate-100">Notifications</h2>
+        </div>
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          Get alerted when a task is assigned to you or when one of your tasks is completed.
+        </p>
+
+        <div className="mt-4 flex items-center justify-between gap-4 rounded-2xl border border-white/60 bg-white/50 p-4 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.05]">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">In-app alerts</p>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              Show a pop-up message whenever a new notification arrives. Your notification list is
+              always available from the bell in the top bar.
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={alertsEnabled}
+            aria-label="Toggle in-app notification alerts"
+            onClick={() => setAlertsEnabled(!alertsEnabled)}
+            className={`relative inline-flex h-6 w-11 flex-none items-center rounded-full transition ${
+              alertsEnabled ? 'bg-brand-600' : 'bg-slate-300 dark:bg-slate-700'
+            }`}
+          >
+            <span
+              className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${
+                alertsEnabled ? 'translate-x-[22px]' : 'translate-x-0.5'
+              }`}
+            />
           </button>
         </div>
       </Reveal>
@@ -128,8 +166,9 @@ export default function Settings() {
           Nexus Workspace · Secure Enterprise Workspace · v1.0
         </p>
         <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-          AI-assisted features, chat, notifications and audit logging are planned for a future
-          release and are intentionally out of scope for this version.
+          In-app notifications notify assignees of new tasks and keep administrators informed when
+          tasks are completed. Chat, desktop push and audit logging are planned for a future
+          release.
         </p>
       </Reveal>
     </div>

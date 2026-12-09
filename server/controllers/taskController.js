@@ -5,8 +5,10 @@ const Task = require('../models/Task');
 const { TASK_STATUS, TASK_PRIORITY } = require('../models/Task');
 const User = require('../models/User');
 const { ROLES } = require('../models/User');
-const { escapeRegex, isValidObjectId } = require('../utils/queryUtils');
+const { escapeRegex, isValidObjectId, scopeFilter } = require('../utils/queryUtils');
 const { serializeTask, serializeAttachments } = require('../utils/taskSerializer');
+const { notify } = require('../services/notificationService');
+const { NOTIFICATION_TYPES } = require('../models/Notification');
 const cloudinaryService = require('../services/cloudinaryService');
 
 const WORKSPACE = () => process.env.WORKSPACE_ID || 'default';
@@ -15,9 +17,9 @@ const USER_PROJECTION = 'fullName email role avatarUrl';
 const ADMIN_EDITABLE_FIELDS = ['title', 'description', 'status', 'priority', 'assignedTo', 'startDate', 'dueDate'];
 const MEMBER_EDITABLE_FIELDS = ['status', 'description'];
 
-/** Builds the Mongo match object from query filters for the whole workspace. */
+/** Builds the Mongo match object from query filters, scoped to the caller. */
 const buildMatch = (req) => {
-  const match = { workspace: WORKSPACE() };
+  const match = scopeFilter(req.user);
   const { search, status, priority, assignedTo, overdue, dueFrom, dueTo } = req.query;
 
   if (search && String(search).trim()) {
@@ -152,8 +154,8 @@ const getTasks = asyncHandler(async (req, res) => {
 
 /**
  * @route  GET /api/tasks/:id
- * @desc   Get a single task. Tasks are shared across the workspace, so any
- *         authenticated user may read one.
+ * @desc   Get a single task. Administrators may read any task; members may
+ *         only read tasks assigned to them or that they created.
  */
 const getTaskById = asyncHandler(async (req, res) => {
   const task = await Task.findById(req.params.id)
@@ -161,6 +163,13 @@ const getTaskById = asyncHandler(async (req, res) => {
     .populate('createdBy', USER_PROJECTION);
 
   if (!task) throw new ApiError(404, 'Task not found');
+
+  const isAdmin = req.user.role === ROLES.ADMIN;
+  const isAssignee = task.assignedTo && task.assignedTo.equals(req.user._id);
+  const isCreator = task.createdBy && task.createdBy.equals(req.user._id);
+  if (!isAdmin && !isAssignee && !isCreator) {
+    throw new ApiError(403, 'You do not have permission to view this task');
+  }
 
   res.json({ success: true, data: { task: serializeTask(task) } });
 });
@@ -197,6 +206,18 @@ const createTask = asyncHandler(async (req, res) => {
     { path: 'createdBy', select: USER_PROJECTION },
   ]);
 
+  // Notify the assignee that a task was handed to them (never self-notify).
+  if (assigneeId) {
+    await notify({
+      recipient: assigneeId,
+      actor: req.user._id,
+      type: NOTIFICATION_TYPES.TASK_ASSIGNED,
+      title: 'New task assigned to you',
+      message: `${req.user.fullName} assigned you "${task.title}".`,
+      task: task._id,
+    });
+  }
+
   res.status(201).json({
     success: true,
     message: 'Task created successfully',
@@ -215,6 +236,10 @@ const createTask = asyncHandler(async (req, res) => {
 const updateTask = asyncHandler(async (req, res) => {
   const task = await Task.findById(req.params.id);
   if (!task) throw new ApiError(404, 'Task not found');
+
+  // Snapshot the values that drive notifications before mutating the document.
+  const previousAssignee = task.assignedTo ? String(task.assignedTo) : null;
+  const previousStatus = task.status;
 
   const isAdmin = req.user.role === ROLES.ADMIN;
   const isAssignee = task.assignedTo && task.assignedTo.equals(req.user._id);
@@ -261,6 +286,46 @@ const updateTask = asyncHandler(async (req, res) => {
     { path: 'assignedTo', select: USER_PROJECTION },
     { path: 'createdBy', select: USER_PROJECTION },
   ]);
+
+  const actorId = req.user._id;
+  const actorName = req.user.fullName || 'A teammate';
+  const creatorId = task.createdBy ? String(task.createdBy._id) : null;
+  const assigneeId = task.assignedTo ? String(task.assignedTo._id) : null;
+
+  // 1) Assignment change → notify the new assignee (create vs reassign).
+  if (assigneeId && assigneeId !== previousAssignee) {
+    await notify({
+      recipient: assigneeId,
+      actor: actorId,
+      type: previousAssignee ? NOTIFICATION_TYPES.TASK_REASSIGNED : NOTIFICATION_TYPES.TASK_ASSIGNED,
+      title: previousAssignee ? 'Task reassigned to you' : 'New task assigned to you',
+      message: `${actorName} assigned you "${task.title}".`,
+      task: task._id,
+    });
+  }
+
+  // 2) Status change → keep the task creator (administrator) informed.
+  if (task.status !== previousStatus) {
+    if (task.status === 'Completed') {
+      await notify({
+        recipient: creatorId,
+        actor: actorId,
+        type: NOTIFICATION_TYPES.TASK_COMPLETED,
+        title: 'Task completed',
+        message: `${actorName} completed "${task.title}".`,
+        task: task._id,
+      });
+    } else {
+      await notify({
+        recipient: creatorId,
+        actor: actorId,
+        type: NOTIFICATION_TYPES.TASK_STATUS,
+        title: 'Task status updated',
+        message: `"${task.title}" moved to ${task.status} by ${actorName}.`,
+        task: task._id,
+      });
+    }
+  }
 
   res.json({
     success: true,

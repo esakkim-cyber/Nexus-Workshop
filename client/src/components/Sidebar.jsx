@@ -58,15 +58,29 @@ export default function Sidebar({ open, onClose }) {
               to={item.to}
               onClick={onClose}
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition ${
+                `group relative flex items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition duration-200 ${
                   isActive
                     ? 'border-white/60 bg-white/80 text-brand-700 shadow-glass dark:border-white/10 dark:bg-white/10 dark:text-brand-200'
-                    : 'border-transparent text-slate-600 hover:bg-white/60 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-slate-200'
+                    : 'border-transparent text-slate-600 hover:bg-white/60 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-slate-200'
                 }`
               }
             >
-              <item.icon className="h-[18px] w-[18px]" />
-              {item.label}
+              {({ isActive }) => (
+                <>
+                  <span
+                    className={`absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-gradient-to-b from-brand-500 to-violet-500 transition-all duration-300 ${
+                      isActive ? 'translate-x-0 opacity-100' : '-translate-x-1 opacity-0'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <item.icon
+                    className={`h-[18px] w-[18px] transition-transform duration-200 group-hover:scale-110 ${
+                      isActive ? 'text-brand-600 dark:text-brand-300' : ''
+                    }`}
+                  />
+                  {item.label}
+                </>
+              )}
             </NavLink>
           ))}
         </nav>

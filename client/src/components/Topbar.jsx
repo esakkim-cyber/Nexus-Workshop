@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown, LogOut, Menu, Moon, Settings, Sun, UserCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Avatar from './Avatar';
+import NotificationBell from './NotificationBell';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../hooks/useTheme';
 
@@ -73,6 +74,8 @@ export default function Topbar({ onOpenSidebar }) {
           >
             {isDark ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
           </button>
+
+          <NotificationBell />
 
           <div className="relative" ref={menuRef}>
             <button

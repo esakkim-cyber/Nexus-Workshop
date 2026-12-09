@@ -4,19 +4,23 @@ const { TASK_STATUS, TASK_PRIORITY } = require('../models/Task');
 const User = require('../models/User');
 const { ROLES } = require('../models/User');
 const { serializeTask } = require('../utils/taskSerializer');
+const { scopeFilter } = require('../utils/queryUtils');
 
 const WORKSPACE = () => process.env.WORKSPACE_ID || 'default';
 const USER_PROJECTION = 'fullName email role avatarUrl';
 
-/** Base scope: every authenticated user sees the whole workspace. */
-const baseScope = () => ({ workspace: WORKSPACE() });
+/**
+ * Base scope for dashboard queries. Administrators see the whole workspace;
+ * members see only their own assigned/created tasks so the cards stay accurate.
+ */
+const baseScope = (user) => scopeFilter(user);
 
 /**
  * @route  GET /api/dashboard/stats
  * @desc   Summary counters for the dashboard cards.
  */
 const getStats = asyncHandler(async (req, res) => {
-  const scope = baseScope();
+  const scope = baseScope(req.user);
   const now = new Date();
 
   const [totalTasks, completedTasks, inProgressTasks, pendingTasks, overdueTasks] =
@@ -52,7 +56,7 @@ const getStats = asyncHandler(async (req, res) => {
  */
 const getTaskStatus = asyncHandler(async (req, res) => {
   const rows = await Task.aggregate([
-    { $match: baseScope() },
+    { $match: baseScope(req.user) },
     { $group: { _id: '$status', count: { $sum: 1 } } },
   ]);
 
@@ -68,7 +72,7 @@ const getTaskStatus = asyncHandler(async (req, res) => {
  */
 const getTaskPriority = asyncHandler(async (req, res) => {
   const rows = await Task.aggregate([
-    { $match: baseScope() },
+    { $match: baseScope(req.user) },
     { $group: { _id: '$priority', count: { $sum: 1 } } },
   ]);
 
@@ -85,7 +89,7 @@ const getTaskPriority = asyncHandler(async (req, res) => {
 const getRecentTasks = asyncHandler(async (req, res) => {
   const limit = Math.min(20, Math.max(1, parseInt(req.query.limit, 10) || 5));
 
-  const tasks = await Task.find(baseScope())
+  const tasks = await Task.find(baseScope(req.user))
     .sort({ updatedAt: -1 })
     .limit(limit)
     .populate('assignedTo', USER_PROJECTION)
@@ -108,7 +112,7 @@ const getCompletionTrend = asyncHandler(async (req, res) => {
   const rows = await Task.aggregate([
     {
       $match: {
-        ...baseScope(),
+        ...baseScope(req.user),
         status: 'Completed',
         completedAt: { $gte: since, $ne: null },
       },
