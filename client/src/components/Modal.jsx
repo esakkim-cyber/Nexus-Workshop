@@ -26,7 +26,7 @@ export default function Modal({ open, onClose, title, description, children, foo
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 sm:items-center">
       <div
-        className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm"
+        className="fixed inset-0 animate-fade-in bg-slate-900/50 backdrop-blur-sm"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -34,7 +34,7 @@ export default function Modal({ open, onClose, title, description, children, foo
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`glass-strong relative z-10 my-8 w-full ${widths[size] || widths.md} animate-fade-in rounded-3xl p-6`}
+        className={`glass-strong relative z-10 my-8 w-full ${widths[size] || widths.md} animate-scale-in rounded-3xl p-6`}
       >
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>

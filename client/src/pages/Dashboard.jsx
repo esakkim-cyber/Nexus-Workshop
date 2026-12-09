@@ -109,6 +109,7 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       <PageHeader
+        eyebrow="Overview"
         title={`Welcome back, ${firstName}`}
         subtitle="Here is what is happening across your workspace today."
         actions={

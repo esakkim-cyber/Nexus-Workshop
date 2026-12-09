@@ -87,6 +87,7 @@ export default function Team() {
   return (
     <div className="space-y-6">
       <PageHeader
+        eyebrow="Administration"
         title="Team Members"
         subtitle="Manage workspace members, their roles and account status."
         actions={
@@ -230,7 +231,7 @@ export default function Team() {
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap items-center gap-2">
                           <select
-                            className="input py-1.5 text-xs"
+                            className="input w-28 py-1.5 text-xs"
                             value={member.role}
                             disabled={busy || isSelf}
                             onChange={(event) => handleRoleChange(member, event.target.value)}

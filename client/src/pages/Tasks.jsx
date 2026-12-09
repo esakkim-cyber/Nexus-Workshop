@@ -159,6 +159,7 @@ export default function Tasks() {
   return (
     <div className="space-y-6">
       <PageHeader
+        eyebrow="Workflow"
         title="Tasks"
         subtitle={
           isAdmin

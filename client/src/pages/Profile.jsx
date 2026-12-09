@@ -142,6 +142,7 @@ export default function Profile() {
   return (
     <div className="space-y-6">
       <PageHeader
+        eyebrow="Account"
         title="My Profile"
         subtitle="Review your account details and manage your password."
       />

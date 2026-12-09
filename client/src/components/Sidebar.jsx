@@ -58,7 +58,7 @@ export default function Sidebar({ open, onClose }) {
               to={item.to}
               onClick={onClose}
               className={({ isActive }) =>
-                `group relative flex items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition duration-200 ${
+                `group relative flex items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition duration-200 active:scale-[0.98] ${
                   isActive
                     ? 'border-white/60 bg-white/80 text-brand-700 shadow-glass dark:border-white/10 dark:bg-white/10 dark:text-brand-200'
                     : 'border-transparent text-slate-600 hover:bg-white/60 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-slate-200'

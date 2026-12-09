@@ -56,19 +56,19 @@ export default function Topbar({ onOpenSidebar }) {
         <button
           type="button"
           onClick={onOpenSidebar}
-          className="rounded-lg p-2 text-slate-500 transition hover:bg-white/60 lg:hidden dark:text-slate-400 dark:hover:bg-white/[0.08]"
+          className="rounded-lg p-2 text-slate-500 transition hover:bg-white/60 active:scale-95 lg:hidden dark:text-slate-400 dark:hover:bg-white/[0.08]"
           aria-label="Open navigation"
         >
           <Menu className="h-5 w-5" />
         </button>
 
-        <h1 className="text-base font-semibold text-slate-900 dark:text-white sm:text-lg">{title}</h1>
+        <h1 className="font-display text-base font-semibold tracking-tight text-slate-900 dark:text-white sm:text-lg">{title}</h1>
 
         <div className="ml-auto flex items-center gap-2">
           <button
             type="button"
             onClick={toggleTheme}
-            className="rounded-xl border border-white/60 bg-white/50 p-2 text-slate-500 backdrop-blur-md transition hover:bg-white/80 dark:border-white/10 dark:bg-white/[0.06] dark:text-slate-400 dark:hover:bg-white/[0.12]"
+            className="rounded-xl border border-white/60 bg-white/50 p-2 text-slate-500 backdrop-blur-md transition hover:bg-white/80 active:scale-95 dark:border-white/10 dark:bg-white/[0.06] dark:text-slate-400 dark:hover:bg-white/[0.12]"
             aria-label="Toggle color theme"
             title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
           >
@@ -81,7 +81,7 @@ export default function Topbar({ onOpenSidebar }) {
             <button
               type="button"
               onClick={() => setMenuOpen((prev) => !prev)}
-              className="flex items-center gap-2 rounded-xl border border-white/60 bg-white/50 py-1.5 pl-1.5 pr-2.5 backdrop-blur-md transition hover:bg-white/80 dark:border-white/10 dark:bg-white/[0.06] dark:hover:bg-white/[0.12]"
+              className="flex items-center gap-2 rounded-xl border border-white/60 bg-white/50 py-1.5 pl-1.5 pr-2.5 backdrop-blur-md transition hover:bg-white/80 active:scale-[0.97] dark:border-white/10 dark:bg-white/[0.06] dark:hover:bg-white/[0.12]"
               aria-haspopup="menu"
               aria-expanded={menuOpen}
             >
@@ -95,7 +95,7 @@ export default function Topbar({ onOpenSidebar }) {
             {menuOpen && (
               <div
                 role="menu"
-                className="glass-strong absolute right-0 mt-2 w-64 animate-fade-in overflow-hidden rounded-2xl"
+                className="glass-strong absolute right-0 mt-2 w-64 origin-top-right animate-scale-in overflow-hidden rounded-2xl"
               >
                 <div className="border-b border-white/50 px-4 py-3 dark:border-white/10">
                   <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">

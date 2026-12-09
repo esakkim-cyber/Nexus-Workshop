@@ -16,6 +16,8 @@ export default {
           'Arial',
           'sans-serif',
         ],
+        // Display face for headings and numerals — geometric and modern.
+        display: ['Sora', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       colors: {
         brand: {
@@ -42,6 +44,8 @@ export default {
         'glass-dark':
           '0 1px 0 0 rgb(255 255 255 / 0.08) inset, 0 12px 34px -14px rgb(0 0 0 / 0.6)',
         glow: '0 12px 30px -12px rgb(99 102 241 / 0.65)',
+        // Hover elevation used by interactive cards.
+        lift: '0 18px 40px -20px rgb(15 23 42 / 0.35)',
       },
       keyframes: {
         'fade-in': {
@@ -62,6 +66,16 @@ export default {
           '0%': { backgroundPosition: '-200% 0' },
           '100%': { backgroundPosition: '200% 0' },
         },
+        // Dialog / popover entrance: a gentle scale-up from slightly below.
+        'scale-in': {
+          '0%': { opacity: '0', transform: 'translateY(8px) scale(0.97)' },
+          '100%': { opacity: '1', transform: 'translateY(0) scale(1)' },
+        },
+        // Content entrance used for page sections and lists.
+        'slide-up': {
+          '0%': { opacity: '0', transform: 'translateY(10px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
       },
       animation: {
         'fade-in': 'fade-in 0.2s ease-out',
@@ -69,6 +83,8 @@ export default {
         'aurora-slow': 'aurora 30s ease-in-out infinite',
         'float-slow': 'float-slow 6s ease-in-out infinite',
         shimmer: 'shimmer 2.5s linear infinite',
+        'scale-in': 'scale-in 0.22s cubic-bezier(0.22, 1, 0.36, 1)',
+        'slide-up': 'slide-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) both',
       },
     },
   },

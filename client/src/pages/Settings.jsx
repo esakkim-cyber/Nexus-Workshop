@@ -14,6 +14,7 @@ export default function Settings() {
   return (
     <div className="space-y-6">
       <PageHeader
+        eyebrow="Preferences"
         title="Settings"
         subtitle="Personalise your workspace and review your account preferences."
       />
