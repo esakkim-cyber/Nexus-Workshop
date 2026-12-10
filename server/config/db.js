@@ -66,6 +66,7 @@ const connectDB = async () => {
   });
 
   const uri = process.env.MONGODB_URI;
+  const isProduction = process.env.NODE_ENV === 'production';
 
   if (uri) {
     try {
@@ -76,13 +77,32 @@ const connectDB = async () => {
       return { usingMemory: false };
     } catch (err) {
       console.error(`[db] Could not reach MONGODB_URI (${err.message}).`);
+      if (isProduction) {
+        // Never silently run production on an ephemeral database: surface a
+        // clear, actionable error instead of crashing later on a missing module.
+        throw new Error(
+          'MONGODB_URI is unreachable in production. Verify the connection string and ensure this host is allowed in your MongoDB Atlas Network Access (IP allowlist).'
+        );
+      }
       console.warn('[db] Falling back to in-memory MongoDB for local development.');
     }
+  } else if (isProduction) {
+    throw new Error('MONGODB_URI must be configured in production.');
   } else {
     console.warn('[db] MONGODB_URI is not set. Starting in-memory MongoDB for local development.');
   }
 
-  const { MongoMemoryServer } = require('mongodb-memory-server');
+  // The in-memory fallback relies on `mongodb-memory-server`, which is a
+  // devDependency and therefore not installed in production. Guard the require
+  // so a missing module reports a clear reason instead of MODULE_NOT_FOUND.
+  let MongoMemoryServer;
+  try {
+    ({ MongoMemoryServer } = require('mongodb-memory-server'));
+  } catch {
+    throw new Error(
+      'In-memory MongoDB fallback is unavailable (mongodb-memory-server is not installed) and no reachable MONGODB_URI was provided.'
+    );
+  }
   const dataDir = process.env.MEMORY_DB_PATH || path.join(__dirname, '..', '.mongo-data');
 
   try {
