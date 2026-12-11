@@ -1,7 +1,9 @@
 import { Waypoints, BarChart3, ShieldCheck, Users } from 'lucide-react';
 import Logo from './Logo';
 import AuroraBackground from './AuroraBackground';
-import AuthScene3D from './AuthScene3D';
+import AmbientBackdrop from './three/AmbientBackdrop';
+import SceneCanvas from './three/SceneCanvas';
+import HeroScene from './three/HeroScene';
 
 const FEATURES = [
   { icon: ShieldCheck, title: 'Role-based access', text: 'Administrators and members see only what they should.' },
@@ -14,6 +16,7 @@ export default function AuthShell({ children, title, subtitle }) {
   return (
     <div className="relative grid min-h-screen lg:grid-cols-2">
       <AuroraBackground />
+      <AmbientBackdrop />
 
       {/* Brand panel */}
       <div className="relative z-10 hidden overflow-hidden bg-slate-900 lg:flex lg:flex-col lg:justify-between lg:p-12">
@@ -41,9 +44,11 @@ export default function AuthShell({ children, title, subtitle }) {
             scale.
           </p>
 
-          {/* Decorative CSS-3D hero. Hidden on short viewports for graceful degradation. */}
-          <div className="hidden [@media(min-height:780px)]:block">
-            <AuthScene3D />
+          {/* Interactive WebGL hero. Hidden on short viewports for graceful degradation. */}
+          <div className="relative mt-6 hidden h-72 w-full max-w-md [@media(min-height:820px)]:block">
+            <SceneCanvas className="h-full w-full" camera={{ position: [0, 0, 7.5], fov: 42 }}>
+              <HeroScene />
+            </SceneCanvas>
           </div>
 
           <div className="mt-10 space-y-5">

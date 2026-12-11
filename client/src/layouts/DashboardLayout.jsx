@@ -3,6 +3,7 @@ import { Outlet } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import Topbar from '../components/Topbar';
 import AuroraBackground from '../components/AuroraBackground';
+import AmbientBackdrop from '../components/three/AmbientBackdrop';
 import AiAssistant from '../components/AiAssistant';
 
 /** Authenticated application shell: ambient background + sidebar + top bar + content. */
@@ -12,6 +13,7 @@ export default function DashboardLayout() {
   return (
     <div className="relative min-h-screen">
       <AuroraBackground />
+      <AmbientBackdrop />
 
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 

@@ -76,6 +76,11 @@ export default {
           '0%': { opacity: '0', transform: 'translateY(10px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
         },
+        // Slow horizontal drift for animated gradient text.
+        'gradient-pan': {
+          '0%, 100%': { backgroundPosition: '0% 50%' },
+          '50%': { backgroundPosition: '100% 50%' },
+        },
       },
       animation: {
         'fade-in': 'fade-in 0.2s ease-out',
@@ -85,6 +90,7 @@ export default {
         shimmer: 'shimmer 2.5s linear infinite',
         'scale-in': 'scale-in 0.22s cubic-bezier(0.22, 1, 0.36, 1)',
         'slide-up': 'slide-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) both',
+        'gradient-pan': 'gradient-pan 9s ease-in-out infinite',
       },
     },
   },

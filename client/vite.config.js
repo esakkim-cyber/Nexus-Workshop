@@ -23,6 +23,8 @@ export default defineConfig({
           react: ['react', 'react-dom', 'react-router-dom'],
           charts: ['recharts'],
           ui: ['lucide-react', 'react-hot-toast'],
+          // Three.js runtime is only needed by the (lazily loaded) 3D surfaces.
+          three: ['three', '@react-three/fiber', '@react-three/drei'],
         },
       },
     },

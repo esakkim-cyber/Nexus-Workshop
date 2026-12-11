@@ -230,27 +230,7 @@
     transform: perspective(1000px) rotateX(0deg) translateY(0);
   }
 
-  /* Layered 3D scene used by the auth hero. */
-  .scene-3d {
-    perspective: 1200px;
-  }
-
-  .scene-tilt {
-    transform: rotateY(-14deg) rotateX(6deg);
-    transform-style: preserve-3d;
-  }
-
-  .scene-layer {
-    transform-style: preserve-3d;
-    transform: translate3d(
-      calc(var(--px, 0) * var(--d, 0px)),
-      calc(var(--py, 0) * var(--d, 0px)),
-      var(--z, 0px)
-    );
-    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  /* Pointer-parallax layer for the ambient background. */
+  /* Layered 3D depth for the ambient background. */
   .parallax-layer {
     transform: translate3d(
       calc(var(--px, 0) * var(--d, 0px)),
@@ -258,6 +238,22 @@
       0
     );
     transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Animated gradient headline text (marketing surfaces). */
+  .text-aurora {
+    background-image: linear-gradient(
+      110deg,
+      #4f46e5 0%,
+      #8b5cf6 30%,
+      #22d3ee 60%,
+      #4f46e5 100%
+    );
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: gradient-pan 9s ease-in-out infinite;
   }
 }
 
@@ -268,7 +264,8 @@
   .animate-float-slow,
   .animate-shimmer,
   .animate-scale-in,
-  .animate-slide-up {
+  .animate-slide-up,
+  .text-aurora {
     animation: none !important;
   }
 
@@ -277,7 +274,6 @@
   }
 
   .tilt-3d,
-  .scene-layer,
   .parallax-layer {
     transform: none !important;
     transition: none !important;
