@@ -5,7 +5,7 @@ const cors = require('cors');
 const cookieParser = require('cookie-parser');
 const morgan = require('morgan');
 
-const { connectDB } = require('./config/db');
+const { connectDB, disconnectDB } = require('./config/db');
 const { ensureSeedData } = require('./utils/seedData');
 const { notFound, errorHandler } = require('./middleware/error');
 const { apiLimiter } = require('./middleware/rateLimiter');
@@ -90,9 +90,28 @@ const start = async () => {
     await ensureSeedData();
   }
 
-  app.listen(PORT, () => {
+  const server = app.listen(PORT, () => {
     console.log(`[server] Nexus Workspace API listening on http://localhost:${PORT}`);
   });
+
+  // Graceful shutdown: Render (and most orchestrators) send SIGTERM before a
+  // redeploy/restart. Stop accepting connections, close the DB, then exit so
+  // in-flight requests are not dropped mid-flight.
+  const shutdown = async (signal) => {
+    console.log(`[server] ${signal} received — shutting down gracefully…`);
+    server.close(async () => {
+      try {
+        await disconnectDB();
+      } catch (err) {
+        console.error('[server] Error during shutdown:', err.message);
+      }
+      process.exit(0);
+    });
+    // Safety net: force-exit if connections do not drain in time.
+    setTimeout(() => process.exit(1), 10000).unref();
+  };
+
+  ['SIGTERM', 'SIGINT'].forEach((signal) => process.on(signal, () => shutdown(signal)));
 };
 
 if (require.main === module) {

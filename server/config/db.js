@@ -9,12 +9,16 @@ let usingMemory = false;
  * Connection options tuned for production resilience against a managed
  * cluster (e.g. MongoDB Atlas): a bounded connection pool, warm connections,
  * aggressive-but-sane timeouts, and retryable writes/reads.
+ *
+ * TLS is intentionally left at the driver default — certificate validation is
+ * never disabled, and `tlsAllowInvalidCertificates` is never used.
  */
 const MONGOOSE_OPTIONS = {
+  appName: 'nexus-workspace',
   maxPoolSize: Number(process.env.MONGODB_MAX_POOL) || 10,
   minPoolSize: Number(process.env.MONGODB_MIN_POOL) || 2,
   maxIdleTimeMS: 30000,
-  serverSelectionTimeoutMS: 8000,
+  serverSelectionTimeoutMS: Number(process.env.MONGODB_SERVER_SELECTION_MS) || 8000,
   connectTimeoutMS: 10000,
   socketTimeoutMS: 45000,
   heartbeatFrequencyMS: 10000,
@@ -22,12 +26,83 @@ const MONGOOSE_OPTIONS = {
   retryReads: true,
 };
 
+/** Masks the credentials in a connection string before it reaches the logs. */
+const redact = (value) => String(value).replace(/\/\/([^@]+)@/, '//***:***@');
+
+/** Removes credentials from any driver message that may embed the URI. */
+const safeMessage = (message) => redact(String(message || '')).replace(/\s+/g, ' ').trim().slice(0, 300);
+
 /**
- * Attempts to connect, retrying with linear backoff. Atlas/cluster failovers
- * are usually transient, so a few retries significantly improve startup
+ * Classifies a connection failure into an actionable category. The driver
+ * surfaces many causes through the same generic "server selection" wrapper,
+ * so we inspect the underlying message/code to point at the real fix.
+ */
+const classifyDbError = (err) => {
+  const raw = [err && err.message, err && err.cause && err.cause.message, err && err.code]
+    .filter(Boolean)
+    .join(' ');
+  const code = (err && (err.code || (err.cause && err.cause.code))) || '';
+
+  if (/querySrv|ENOTFOUND|EAI_AGAIN|ENODATA/i.test(raw) || ['ENOTFOUND', 'EAI_AGAIN', 'ENODATA'].includes(code)) {
+    return {
+      kind: 'DNS',
+      hint: 'The cluster hostname could not be resolved. Verify the SRV hostname in MONGODB_URI and that this network permits SRV/DNS lookups.',
+    };
+  }
+  if (/authentication failed|bad auth|scram|auth error/i.test(raw)) {
+    return {
+      kind: 'AUTH',
+      hint: 'Atlas rejected the credentials. Verify the database user and password in MONGODB_URI (percent-encode special characters) and that the user exists in this project.',
+    };
+  }
+  if (/alert number 80|internal error|ssl3_read_bytes|tlsv1|self[- ]signed|certificate/i.test(raw)) {
+    return {
+      kind: 'TLS/NETWORK_ACCESS',
+      hint: 'Atlas refused the TLS handshake. This normally means the source IP is not permitted in Atlas → add this host to Network Access (use 0.0.0.0/0 for Render\'s free tier).',
+    };
+  }
+  if (/whitelist|not allowed to access|ip address/i.test(raw)) {
+    return {
+      kind: 'NETWORK_ACCESS',
+      hint: 'The source IP is not on the Atlas allowlist. Add this host in Atlas → Security → Network Access.',
+    };
+  }
+  if (/ECONNREFUSED/i.test(raw) || code === 'ECONNREFUSED') {
+    return {
+      kind: 'REFUSED',
+      hint: 'The connection was refused. Confirm the cluster is running and that MONGODB_URI points at the correct host/port.',
+    };
+  }
+  if (/timed out|server selection|serverSelection/i.test(raw)) {
+    return {
+      kind: 'SERVER_SELECTION',
+      hint: 'No cluster member responded in time (network/firewall/allowlist or a paused cluster). Confirm the cluster is running and reachable from this host.',
+    };
+  }
+  return {
+    kind: 'UNKNOWN',
+    hint: 'Unclassified connection failure — see the driver message logged above.',
+  };
+};
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Exponential backoff with a small jitter and a hard cap. Backoff (rather than
+ * a fixed delay) avoids hammering Atlas during a transient outage while still
+ * recovering quickly when the cluster is healthy again.
+ */
+const backoffDelay = (attempt, base = 500, cap = 10000) => {
+  const exponential = Math.min(cap, base * 2 ** (attempt - 1));
+  return exponential + Math.floor(Math.random() * 250);
+};
+
+/**
+ * Attempts to connect, retrying with exponential backoff. Atlas failovers and
+ * cold starts are often transient, so a few retries improve startup
  * reliability without hanging indefinitely.
  */
-const connectWithRetry = async (uri, attempts = 3) => {
+const connectWithRetry = async (uri, attempts) => {
   let lastError;
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     try {
@@ -35,12 +110,13 @@ const connectWithRetry = async (uri, attempts = 3) => {
       return;
     } catch (err) {
       lastError = err;
+      const { kind } = classifyDbError(err);
       if (attempt < attempts) {
-        const delay = 1000 * attempt;
+        const delay = backoffDelay(attempt);
         console.warn(
-          `[db] Connection attempt ${attempt}/${attempts} failed (${err.message}). Retrying in ${delay}ms…`
+          `[db] Connection attempt ${attempt}/${attempts} failed (${kind}: ${safeMessage(err.message)}). Retrying in ${delay}ms…`
         );
-        await new Promise((resolve) => setTimeout(resolve, delay));
+        await sleep(delay);
       }
     }
   }
@@ -51,12 +127,12 @@ const connectWithRetry = async (uri, attempts = 3) => {
  * Connect to MongoDB.
  * Uses MONGODB_URI when available. If it is missing or unreachable, it falls
  * back to an in-memory MongoDB instance so the app runs locally with zero
- * external configuration. The in-memory instance persists to disk so data
- * survives dev-server restarts.
+ * external configuration. In production a reachable database is mandatory, so
+ * an unreachable URI fails loudly instead of silently using ephemeral storage.
  */
 const connectDB = async () => {
   mongoose.connection.on('error', (err) => {
-    console.error('[db] MongoDB connection error:', err.message);
+    console.error('[db] MongoDB connection error:', safeMessage(err.message));
   });
   mongoose.connection.on('disconnected', () => {
     console.warn('[db] MongoDB disconnected');
@@ -69,20 +145,23 @@ const connectDB = async () => {
   const isProduction = process.env.NODE_ENV === 'production';
 
   if (uri) {
+    const attempts = Number(process.env.DB_CONNECT_ATTEMPTS) || (isProduction ? 5 : 3);
     try {
-      await connectWithRetry(uri);
+      await connectWithRetry(uri, attempts);
       console.log(
         `[db] Connected to MongoDB at ${redact(uri)} (pool ${MONGOOSE_OPTIONS.minPoolSize}-${MONGOOSE_OPTIONS.maxPoolSize})`
       );
       return { usingMemory: false };
     } catch (err) {
-      console.error(`[db] Could not reach MONGODB_URI (${err.message}).`);
+      const { kind, hint } = classifyDbError(err);
+      console.error(`[db] Could not reach MONGODB_URI after ${attempts} attempts → ${kind}`);
+      console.error(`[db]   ${hint}`);
+      console.error(`[db]   Driver said: ${safeMessage(err.message)}`);
+
       if (isProduction) {
-        // Never silently run production on an ephemeral database: surface a
-        // clear, actionable error instead of crashing later on a missing module.
-        throw new Error(
-          'MONGODB_URI is unreachable in production. Verify the connection string and ensure this host is allowed in your MongoDB Atlas Network Access (IP allowlist).'
-        );
+        // Never run production on an ephemeral database: surface the classified
+        // cause instead of falling through to a missing dev dependency.
+        throw new Error(`MongoDB is unreachable in production (${kind}). ${hint}`);
       }
       console.warn('[db] Falling back to in-memory MongoDB for local development.');
     }
@@ -112,7 +191,7 @@ const connectDB = async () => {
       instance: { dbName: 'nexus_workspace', dbPath: dataDir, storageEngine: 'wiredTiger' },
     });
   } catch (err) {
-    console.warn(`[db] Persistent in-memory MongoDB failed (${err.message}). Using ephemeral storage.`);
+    console.warn(`[db] Persistent in-memory MongoDB failed (${safeMessage(err.message)}). Using ephemeral storage.`);
     memoryServer = await MongoMemoryServer.create({ instance: { dbName: 'nexus_workspace' } });
   }
 
@@ -133,6 +212,4 @@ const disconnectDB = async () => {
 
 const isUsingMemory = () => usingMemory;
 
-const redact = (value) => value.replace(/\/\/([^@]+)@/, '//***:***@');
-
-module.exports = { connectDB, disconnectDB, isUsingMemory, MONGOOSE_OPTIONS };
+module.exports = { connectDB, disconnectDB, isUsingMemory, MONGOOSE_OPTIONS, classifyDbError };
